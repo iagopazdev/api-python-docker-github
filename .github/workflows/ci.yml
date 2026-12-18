@@ -27,6 +27,5 @@ jobs:
       - name: 3b. Rodar pytest
         run: python -m pytest
 
-
       - name: 3c. Docker Build
         run: docker build -t api-python-devops .

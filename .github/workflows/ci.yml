@@ -25,7 +25,8 @@ jobs:
           pip install -r requirements.txt
 
       - name: 3b. Rodar pytest
-        run: pytest
+        run: python -m pytest
+
 
       - name: 3c. Docker Build
         run: docker build -t api-python-devops .

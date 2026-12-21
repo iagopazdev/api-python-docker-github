@@ -1,8 +1,8 @@
-# API Python com FastAPI, Docker e CI no GitHub Actions
+# API Python com FastAPI, Docker e CI/CD no GitHub Actions
 
 ![CI Pipeline](https://github.com/iagopazdev/api-python-docker-github/actions/workflows/ci.yml/badge.svg)
 
-Projeto prático de **DevOps e Engenharia de Software** que demonstra o ciclo completo de uma API Python conteinerizada com **Docker** e validada automaticamente por uma pipeline de **Integração Contínua (CI)** no **GitHub Actions** a cada `push` na branch `main`.
+Projeto prático de **DevOps e Engenharia de Software** que demonstra o ciclo completo de uma API Python conteinerizada com **Docker**, validada automaticamente por uma pipeline de **Integração Contínua (CI)** no **GitHub Actions** e publicada no **Docker Hub** a cada `push` na branch `main`.
 
 ---
 
@@ -10,19 +10,21 @@ Projeto prático de **DevOps e Engenharia de Software** que demonstra o ciclo co
 
 A aplicação consiste em uma API desenvolvida em **Python 3.12** com **FastAPI**, acompanhada de:
 * Testes automatizados com **pytest** (ex.: validação do endpoint de saúde `/health`).
-* Empacotamento em container via **Dockerfile** (`api-python-devops`).
-* Pipeline de CI configurada em `.github/workflows/ci.yml` que executa automaticamente o checkout do código, instala dependências, roda os testes e valida o build da imagem Docker.
+* Empacotamento em container via **Dockerfile** (`iagdevops/api-python-devops:latest`).
+* Pipeline de CI/CD configurada em `.github/workflows/ci.yml` que executa automaticamente o checkout do código, instala dependências, roda os testes, faz login seguro no Docker Hub, constrói e publica a imagem Docker.
 * Diagrama da arquitetura do fluxo (`Api-python-docker-github.drawio`).
 
-### Fluxo da Pipeline (CI)
+### Fluxo da Pipeline (CI/CD)
 
 1. **Trigger:** `git push` na branch `main`.
 2. **3a. Checkout do código:** baixa o repositório no runner `ubuntu-latest` (`actions/checkout@v4`).
 3. **Configurar Python 3.12:** prepara o ambiente Python (`actions/setup-python@v5`).
 4. **Instalar dependências:** atualiza o `pip` e instala os pacotes do `requirements.txt`.
-5. **3b. Rodar pytest:** executa `python -m pytest` para garantir que os testes passam antes do build.
-6. **3c. Docker Build:** constrói a imagem `docker build -t api-python-devops .`.
-7. **Status:** retorna `Success` apenas se todas as etapas passarem sem erros (execução validada em ~29s no commit `cb554e7`).
+5. **3b. Rodar pytest:** executa `python -m pytest` para garantir que os testes passam antes do build (se falhar, a pipeline para).
+6. **Login no Docker Hub:** autentica com segurança via GitHub Secrets (`DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`).
+7. **3c. Docker Build:** constrói a imagem `docker build -t iagdevops/api-python-devops:latest .`.
+8. **3d. Docker Push:** publica a imagem automaticamente no Docker Hub (`docker push iagdevops/api-python-devops:latest`).
+9. **Status:** retorna `Success` apenas se todas as etapas passarem sem erros (execução validada em 36s no commit `4841025`).
 
 ---
 
@@ -35,6 +37,10 @@ api-python-docker-github/
 │       └── ci.yml
 ├── app/
 │   └── main.py
+├── docs/
+│   ├── github-pipeline_2.jpg
+│   ├── DockerHUB.jpg
+│   └── terminal.jpg
 ├── tests/
 │   └── test_main.py
 ├── Dockerfile
@@ -75,6 +81,29 @@ python -m pytest
 
 ---
 
+## Pipeline CI/CD e Publicação no Docker Hub
+
+### Evidências de Execução
+
+**1. Pipeline concluída com sucesso no GitHub Actions:**
+![GitHub Actions Success](docs/github-pipeline_2.jpg)
+
+**2. Imagem publicada automaticamente no Docker Hub (`54.45 MB`):**
+![Docker Hub Image](docs/DockerHUB.jpg)
+
+**3. Validação baixando e executando a imagem direto do Docker Hub:**
+![Teste no terminal com docker pull e curl](docs/terminal.jpg)
+
+### Como rodar a imagem publicada
+
+```bash
+docker pull iagdevops/api-python-devops:latest
+docker run -d --name api-teste -p 8000:8000 iagdevops/api-python-devops:latest
+curl http://localhost:8000/health
+```
+
+---
+
 ## Erros Encontrados e Correções (Troubleshooting)
 
 Durante a implementação local (Linux/Lubuntu) e a execução da pipeline no GitHub Actions, os seguintes problemas foram identificados e corrigidos:
@@ -108,14 +137,14 @@ Durante a implementação local (Linux/Lubuntu) e a execução da pipeline no Gi
 
 ---
 
-## Onde Esse Projeto é usado em uma Empresa ?
+## Onde Esse Projeto é Usado em uma Empresa?
 
 Esse mesmo padrão arquitetural é a base de times de **Desenvolvimento, DevOps e Plataforma (SRE)** em empresas de tecnologia, bancos, e-commerce e telecomunicações:
 
 * **Microsserviços e APIs de produção:** o **FastAPI** é amplamente utilizado para criar APIs rápidas, gateways, serviços de integração, automações internas e endpoints de inferência para IA/ML.
 * **Padronização de ambientes ("funciona na minha máquina"):** o **Docker** garante que a aplicação rode da mesma forma no notebook do desenvolvedor, no servidor de testes (staging) e na nuvem (AWS ECS, EKS, EC2 ou Google Cloud Run).
 * **Qualidade contínua e prevenção de bugs:** o **GitHub Actions (CI)** impede que código quebrado chegue à branch principal (`main`), rodando testes unitários e validando o build da imagem automaticamente a cada Pull Request ou push.
-* **Base para Entrega Contínua (CD):** em um cenário corporativo completo, após o passo `3c. Docker Build`, a pipeline envia a imagem para um registro (ex.: **Amazon ECR** ou **Docker Hub**) e faz o deploy automático em produção.
+* **Base para Entrega Contínua (CD):** após o passo `3c. Docker Build`, a pipeline já envia a imagem para um registro (**Docker Hub**, podendo ser estendida para **Amazon ECR** e deploy automático em produção).
 
 ---
 
@@ -123,8 +152,8 @@ Esse mesmo padrão arquitetural é a base de times de **Desenvolvimento, DevOps 
 
 * **Python 3.12** & **FastAPI**
 * **pytest** (Testes automatizados)
-* **Docker** (Conteinerização)
-* **Git** & **GitHub Actions** (Versionamento e CI)
+* **Docker** & **Docker Hub** (Conteinerização e registro de imagens)
+* **Git** & **GitHub Actions** (Versionamento e CI/CD)
 * **Linux (Lubuntu)** & **VS Code**
 * **Draw.io** (Diagramação da arquitetura)
 
@@ -133,4 +162,3 @@ Esse mesmo padrão arquitetural é a base de times de **Desenvolvimento, DevOps 
 ## Autor
 
 Desenvolvido por **Iago Paz** — [github.com/iagopazdev](https://github.com/iagopazdev)
-  
